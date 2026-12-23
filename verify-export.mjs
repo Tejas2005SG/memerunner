@@ -4,7 +4,9 @@ import {join} from 'node:path'
 import {config, docs, highlights} from './content.mjs'
 
 const dir=process.argv[2] || 'out'
-const forbidden=/\boffline\b|without (?:an? )?internet|ऑफ़?लाइन|बिना इंटरनेट|विज्ञापन|\badvertis\w*|\badmob\b|\bads\b|127\.0\.0\.1:4174/i
+const forbidden=/\boffline\b|without (?:an? )?internet|ऑफ़?लाइन|बिना इंटरनेट|127\.0\.0\.1:4174/i
+const promoNoAds=/विज्ञापन|\badvertis\w*|\badmob\b|\bads\b/i
+const promoSlugs=new Set(['','how-to-play','credits','copyright'])
 let count=0
 for(const lang of ['en','hi']){
   for(const slug of ['',...Object.keys(docs)]){
@@ -12,6 +14,13 @@ for(const lang of ['en','hi']){
     const html=readFileSync(join(dir,route),'utf8')
     const content=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'')
     assert.doesNotMatch(content,forbidden,route)
+    if(promoSlugs.has(slug))assert.doesNotMatch(content,promoNoAds,route)
+    if(slug==='privacy-policy'){
+      assert(content.includes('1.1.0') && /AdMob/.test(content),route)
+    }
+    if(slug==='data-deletion' || slug==='parents'){
+      assert(/AdMob/.test(content),route)
+    }
     assert(content.includes(`lang="${lang}"`) && content.includes(`mailto:${config.email}`),route)
     assert.equal((content.match(/<h1\b/g)||[]).length,1,route)
     if(!slug){
